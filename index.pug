@@ -1,0 +1,1178 @@
+mixin tex(display)
+  if display
+    .math-scroll!= tex(block)
+  else
+    p!= tex(block)
+
+mixin itex
+  span!= tex(block)
+
+doctype html
+html(lang='en')
+  head
+    meta(charset='UTF-8')
+    meta(name='viewport' content='width=device-width, initial-scale=1.0')
+    title Anders Modal Simplicial HTS — Normal Canonical Stratified Semantics of the Cosmic Cube (TYPES 2027)
+    meta(name='description' content='Complete constructive metatheory of Anders Modal Simplicial HTS: Cosmic Cube presheaf semantics, Huber Kan equations, SGA 4 Artin-gluing canonicity and NbE normalisation, and purely univalent self-internalisation via Uemura coherence.')
+    link(rel='stylesheet' href='index.css?v=types2027')
+
+  body
+    nav.sticky
+      .nav-container
+        a.logo(href='https://groupoid.space')
+          img(width='46' style='margin-bottom:-12px;' src='https://avatars.githubusercontent.com/u/17128096?s=200&v=4' alt='Groupoid Infinity')
+        ul.nav-links
+          li: a(href='https://henk.groupoid.space') Henk
+          li: a(href='https://frank.groupoid.space') Frank
+          li: a(href='https://christine.groupoid.space') Christine
+          li: a(href='https://per.groupoid.space') Per
+          li: b Anders
+          li: a(href='https://dan.groupoid.space') Dan
+          li: a(href='https://urs.groupoid.space') Urs
+
+    .toc-bar
+      .toc-strip
+        a.toc-chip(href='#abstract') Abstract
+        a.toc-chip(href='#cosmic-cube-section') Cosmic Cube
+        a.toc-chip(href='#canonicity') Canonicity &amp; NbE
+        a.toc-chip(href='#obstructions') Obstructions
+        a.toc-chip(href='#tower') Adjoint Tower
+        a.toc-chip(href='#uemura') Uemura Univalent
+
+    header.hero-compact
+      .hero-content
+        .conf-badge TYPES 2027 · NON APPLICABLE
+        h1.hero-title-main Anders Modal Simplicial HTS
+        p.hero-subtitle-paper
+          | Normal Canonical Stratified Semantics of the Cosmic Cube —
+          | by #[a(rel='me' href='https://mathstodon.xyz/@5ht' style='color:#9d174d;font-weight:700;') Namdak Tönpa]
+        .cta-row
+          a.cta-pill.cta-pill--primary(href='https://anders.groupoid.space/doc/metatheory.pdf')
+            | metatheory.pdf
+          a.cta-pill(href='https://anders.groupoid.space/doc/anders.pdf')
+            | anders.pdf
+          a.cta-pill(href='https://anders.groupoid.space')
+            | anders.groupoid.space
+          a.cta-pill(href='https://opam.ocaml.org/packages/anders/')
+            | OPAM Anders (5.12.2)
+          a.cta-pill(href='https://anders.groupoid.space/library/')
+            | Anders Library (500 modules)
+
+        pre.code-snippet(style='max-width:780px;margin:1.75rem auto 0;text-align:left;font-size:0.86rem;').
+          $ opam install anders
+
+        pre.code-snippet(style='max-width:780px;margin:1.75rem auto 0;text-align:left;font-size:0.86rem;').
+          module coherence where
+
+          def retractOfSetIsSet (A B : U) (s : A → B) (r : B → A)
+              (ret : Π (a : A), Path A (r (s a)) a) (hB : isSet B) : isSet A
+           := λ (x y : A) (p q : Path A x y),
+                &lt;j&gt; &lt;i&gt; hcomp A (i ∨ -i ∨ j ∨ -j)
+                          (λ (k : I),
+                            [(i = 0) → ret x @ k, (i = 1) → ret y @ k,
+                             (j = 0) → ret (p @ i) @ k, (j = 1) → ret (q @ i) @ k])
+                          (r (hB (s x) (s y) (&lt;i&gt; s (p @ i)) (&lt;i&gt; s (q @ i)) @ j @ i))
+
+          def uemuraCoherence (C : RezkType) (norm : InftyNormStructure C)
+            : IsZeroTruncatedInftyCat C
+           := λ (x y : C.1),
+                retractOfSetIsSet (Hom C.1 x y) (norm.1 x y)
+                  (norm.2.2.1 x y) (norm.2.2.2.1 x y) (norm.2.2.2.2 x y) (norm.2.1 x y)
+
+          def andersEatsItselfUnivalently (TT : InftyTTModalSTT)
+              (Init : InftyLexCat) (initM : InftyModel TT.1.1 Init)
+              (isInit : IsInitialInftyModel TT.1.1 Init initM)
+              (norm : InftyNormStructure Init.1)
+              (X : InftyLexCat) (M : InftyModel TT.1.1 X)
+           := univalentInterpretFromCoherence TT.1.1 Init initM isInit norm X M
+
+    main
+
+      //- ====================================================================
+      //- SECTION 1: ABSTRACT & STATUS DISCIPLINE
+      //- ====================================================================
+      section#abstract
+        h2 Abstract &amp; Status Discipline
+
+        .thm-card
+          .card-head
+            span.badge.badge-t ABSTRACT
+            | Normal Canonical Stratified Semantics of the Cosmic Cube
+          +tex.
+            We give a complete semantic specification and constructive soundness proof for one concrete inductive syntax combining Martin-Löf type theory, Cohen–Coquand–Huber–Mörtberg cubical structure ($\mathrm{CCHM}$), Dedekind directed structure ($\mathrm{STT}$), flat and opposite modalities with multimodal context locks ($\mathrm{MTT}$), coequalisers and hub-and-spoke discs ($\mathrm{HIT}$), and a de Rham infinitesimal modality ($\Imo$).
+          +tex.
+            Semantically, the theory is the internal $(\infty,1)$-categorical language of the Grothendieck $(\infty,1)$-topos $\Xinf \coloneqq \Fun(\square_{\Delta}^{\op}, \Spc)$ — and its cohesive–infinitesimal extension $\Xweil \coloneqq \Fun((\square_{\Delta} \times \Weil^{\op})^{\op}, \Spc)$ — presented strictly and constructively by the uniform Kan Quillen model structure on the single presheaf $1$-topos $\E = \Set^{(\square_{\DM} \times \square_{\Delta})^{\op}}$ (respectively $\Eweil = \Set^{(\square_{\DM} \times \square_{\Delta} \times \Weil^{\op})^{\op}}$).
+          +tex.
+            We prove simultaneously: Orton–Pitts axioms on the product site, the uniform Kan Quillen model structure presenting $\Xinf$ and $\Xweil$, fibrant coequalisers and hub-and-spoke discs, directed extension types and directed univalence, the strict cubical $\mathrm{MTT}$ cosmos for $\{\id, \flatm, \sharpm, \op\}$, two-level strict/fibrant separation, self-internalisation of $\Xinf$ and $\Cat_{\infty}$ via Rezk types, global canonicity via SGA 4 sconing, and open-term $\beta\eta$-normalisation with decidable conversion via a unified SGA 4 $\nbe$ Artin-gluing model.
+          +tex.
+            Complementing this external presheaf semantics, we establish purely univalent self-internalisation without Quillen model categories or classical strictification theorems: via Nguyen–Uemura $\infty$-type theories (representable map $\infty$-categories) and Uemura's normalisation-based coherence theorem via synthetic $(\infty,1)$-Artin gluing, the Anders signature interprets itself directly in every synthetic $(\infty,1)$-topos and is formalised constructively with zero axioms inside the Anders standard library.
+
+        .rem-card
+          .card-head
+            span.badge.badge-t T
+            span.badge.badge-c C
+            span.badge.badge-p P
+            | Reviewer Status Discipline (Section 1.2)
+          p Every claim in this presentation carries an explicit epistemic mark matching #[a(href='https://anders.groupoid.space/doc/metatheory.pdf' style='color:#9d174d;font-weight:600;') metatheory.pdf]:
+          ul
+            li
+              span.badge.badge-t T
+              | #[b Theorem] — constructively proved in the presheaf / SGA 4 gluing metatheory, with exact theorem numbering from #[code metatheory.pdf].
+            li
+              span.badge.badge-c C
+              | #[b Citation / Constructive Formalisation] — cited published theorem or machine-checked zero-axiom module in #[code library/book.anders].
+            li
+              span.badge.badge-p P
+              | #[b Obstruction / Structural Proposition] — sharp non-collapse boundary proving why distinct layers cannot be conflated.
+
+      //- ====================================================================
+      //- SECTION 2: COSMIC CUBE & AMBIENT TOPOS
+      //- ====================================================================
+      section#cosmic-cube-section
+        h2 The Cosmic Cube &amp; Ambient Topos
+
+        +tex.
+          The semantic universe of Anders is generated by three mutually orthogonal site factors — spatial homotopy $\square_{\DM}$, irreversible directed morphisms $\square_{\Delta}$, and nilpotent infinitesimal directions $\Weil^{\op}$. Turning each factor on or off traces an $8$-vertex #[b Cosmic Cube] of presheaf $1$-topoi (in the sense of Baez [Baez02] and Sokhatskyi [CubeVol4]): every vertex is a distinct presheaf topos, from $\Set$ at $(0,0,0)$ to the full Anders presheaf topos $\Eweil \simeq \Xweil$ at $(1,1,1)$.
+
+        .cosmic-cube-wrapper
+          .cube-scene#cubeScene
+            .cube-3d#cube3d
+              .cube-face.face-front
+              .cube-face.face-back
+              .cube-face.face-left
+              .cube-face.face-right
+              .cube-face.face-top
+              .cube-face.face-bottom
+
+              //- (0,0,0): Set — Front-Bottom-Left
+              .cube-vertex(style='transform: translate3d(-92px, 92px, 92px);')
+                .vertex-label (0,0,0) Set
+
+              //- (1,0,0): cSet_DM ≃ S — Front-Bottom-Right
+              .cube-vertex(style='transform: translate3d(92px, 92px, 92px);')
+                .vertex-label (1,0,0) cSet_DM ≃ S
+
+              //- (0,1,0): Set^(□_Δ^op) — Front-Top-Left
+              .cube-vertex(style='transform: translate3d(-92px, -92px, 92px);')
+                .vertex-label (0,1,0) Set^(□_Δᵒᵖ)
+
+              //- (1,1,0): E ≃ X_Δ (Anders w/o Im) — Front-Top-Right
+              .cube-vertex(style='transform: translate3d(92px, -92px, 92px);')
+                .vertex-label (1,1,0) E ≃ X_Δ
+
+              //- (0,0,1): Set^(Weil) — Back-Bottom-Left
+              .cube-vertex(style='transform: translate3d(-92px, 92px, -92px);')
+                .vertex-label (0,0,1) Set^Weil
+
+              //- (1,0,1): E_disc (SDG/HoTT) — Back-Bottom-Right
+              .cube-vertex(style='transform: translate3d(92px, 92px, -92px);')
+                .vertex-label (1,0,1) E_disc
+
+              //- (0,1,1): Set^((□_Δ × Weil^op)^op) — Back-Top-Left
+              .cube-vertex(style='transform: translate3d(-92px, -92px, -92px);')
+                .vertex-label (0,1,1) Dir×Weil
+
+              //- (1,1,1): E_inf ≃ X_inf (Full Anders) — Back-Top-Right
+              .cube-vertex(style='transform: translate3d(92px, -92px, -92px);')
+                .vertex-label.vertex-label--active (1,1,1) E_inf ≃ X_inf
+
+          .cube-hint Drag or swipe to rotate · hover to pause
+
+          .cube-axes-legend
+            .axis-item
+              span.axis-symbol.axis-x □<sub>DM</sub>
+              span.axis-desc Spatial Homotopy (CCHM)
+            .axis-item
+              span.axis-symbol.axis-y □<sub><Δ</sub>
+              span.axis-desc Directed Morphisms (STT / MTT)
+            .axis-item
+              span.axis-symbol.axis-z Weilᵒᵖ
+              span.axis-desc Infinitesimals (de Rham ℑ)
+
+        .table-wrap
+          table.meta-table
+            thead
+              tr
+                th Vertex
+                th Presheaf 1-Topos
+                th (∞,1)-Topos
+                th Type-Theoretic Fragment
+            tbody
+              tr
+                td.vtx-config (0, 0, 0)
+                td.vtx-name
+                  +itex.
+                    $\Set$
+                td
+                  +itex.
+                    $\Set$
+                td Classical MLTT-80 with UIP / strict sets
+              tr
+                td.vtx-config (1, 0, 0)
+                td.vtx-name
+                  +itex.
+                    $\cSet_{\DM} = \Set^{\square_{\DM}^{\op}}$
+                td
+                  +itex.
+                    $\Spc$
+                td CCHM Cubical Type Theory + HITs + HTS
+              tr
+                td.vtx-config (0, 1, 0)
+                td.vtx-name
+                  +itex.
+                    $\Set^{\square_{\Delta}^{\op}}$
+                td 1-directed presheaves
+                td
+                  +itex.
+                    Strict directed presheaf types + $\flatm, \sharpm, \op$
+              tr
+                td.vtx-config (0, 0, 1)
+                td.vtx-name
+                  +itex.
+                    $\Set^{\Weil}$
+                td Synthetic diff. sets
+                td Classical Kock–Lawvere SDG (1-categorical)
+              tr
+                td.vtx-config (1, 1, 0)
+                td.vtx-name
+                  +itex.
+                    $\E = \Set^{(\square_{\DM} \times \square_{\Delta})^{\op}}$
+                td
+                  +itex.
+                    $\Xinf = \Fun(\square_{\Delta}^{\op}, \Spc)$
+                td Anders (no de Rham): CCHM + HTS + HIT + MTT + STT
+              tr
+                td.vtx-config (1, 0, 1)
+                td.vtx-name
+                  +itex.
+                    $\E_{\mathrm{disc}} = \Set^{(\square_{\DM} \times \Weil^{\op})^{\op}}$
+                td
+                  +itex.
+                    $\Fun(\Weil, \Spc)$
+                td
+                  +itex.
+                    Cohesive–infinitesimal cubical HoTT (de Rham $\Imo$)
+              tr
+                td.vtx-config (0, 1, 1)
+                td.vtx-name
+                  +itex.
+                    $\Set^{(\square_{\Delta} \times \Weil^{\op})^{\op}}$
+                td Directed diff. sets
+                td Directed infinitesimal presheaves (no spatial Kan)
+              tr(style='background: rgba(224, 17, 127, 0.06);')
+                td.vtx-config (1, 1, 1)
+                td.vtx-name
+                  +itex.
+                    $\Eweil = \Set^{(\square_{\DM} \times \square_{\Delta} \times \Weil^{\op})^{\op}}$
+                td
+                  +itex.
+                    $\Xweil = \Fun((\square_{\Delta} \times \Weil^{\op})^{\op}, \Spc)$
+                td
+                  +itex.
+                    Anders: CCHM + HTS + HIT + MTT + STT + $\Imo$
+
+        .def-card
+          .card-head
+            span.card-num Definitions 2.3, 2.5, 2.7, 2.48
+            | Sites and Ambient Presheaf 1-Topoi
+          +tex(true).
+            $$
+            \square_{\DM} \coloneqq \mathbf{FinDM}^{\op}, \qquad
+            \square_{\Delta} \coloneqq \mathbf{FinDLat}_{0,1}^{\op}, \qquad
+            \E \coloneqq \Set^{(\square_{\DM}\times\square_{\Delta})^{\op}}, \qquad
+            \Eweil \coloneqq \Set^{(\square_{\DM}\times\square_{\Delta}\times\Weil^{\op})^{\op}}.
+            $$
+          +tex.
+            The spatial interval $\I \coloneqq \mathbf{y}([1]_{\DM}, [0]_{\Delta})$ is a De Morgan algebra with connections $\wedge, \vee$ and reversal $1 - (-)$. The directed interval $\D \coloneqq \mathbf{y}([0]_{\DM}, [1]_{\Delta})$ is a bounded distributive lattice with $0_d, 1_d, \wedge_d, \vee_d$ and #[em no] internal reversal. Both are orthogonal: maps $\I \to \D$ are constant.
+
+        .thm-card
+          .card-head
+            span.badge.badge-t T
+            span.card-num Lemma 2.13 &amp; Theorem 2.18
+            +itex.
+              Orton–Pitts Cosmos &amp; Uniform Kan Quillen Model Structure on $\E$ and $\Eweil$
+          +tex.
+            The Orton–Pitts axioms (connection interval $\I$ with $0 \neq 1$, subobject classifier of cofibrations $\FF$, tiny/exponentially-tractable pushout-product closure, strict realignment) transfer along any product site $\square_{\DM} \times \mathcal{C}$ (Lemma 2.13). Consequently, $\E$ (and $\Eweil$) carries a constructive Quillen model structure $(\mathcal{C}, \mathcal{F}, \mathcal{W})$ whose fibrations are uniform Kan fibrations (Sattler [Sat17], Awodey [Aw18], Gambino–Sattler [GS17]), equipped with a cumulative hierarchy of univalent universes $U_n \prec V_n$ classifying small Kan fibrations inside strict pretype universes $V_n$.
+          details.proof-box
+            summary Proof mechanism (Sattler + Gambino–Sattler + Realignment)
+            .proof-body
+              +tex.
+                For any small category $\mathcal{C}$, the projection $\pi_1 : \square_{\DM} \times \mathcal{C} \to \square_{\DM}$ induces a geometric morphism whose inverse image $\pi_1^* : \cSet_{\DM} \to \Set^{(\square_{\DM}\times\mathcal{C})^{\op}}$ is exact and preserves finite limits, exponentials by representables, and the subobject classifier of De Morgan face formulas $\FF$. Hence uniform Kan fibrations (defined by algebraic lifting against generating trivial cofibrations $(\partial\I^n \hookrightarrow \I^n) \hat{\times} (\{\varepsilon\} \hookrightarrow \I)$) are stable under pullback, $\Pi$ along fibrations (Frobenius condition [GS17]), and Glueing, yielding univalent Hofmann–Streicher fibrant universes $U_n$.
+
+        .thm-card
+          .card-head
+            span.badge.badge-t T
+            span.card-num Theorem 2.19
+            | Underlying Grothendieck (∞,1)-Topos and Self-Internalisation
+          +tex(true).
+            $$
+            \mathcal{L}(\E, \mathcal{W}) \;\simeq\; \Xinf \;\coloneqq\; \Fun(\square_{\Delta}^{\op}, \Spc),
+            \qquad
+            \mathcal{L}(\Eweil, \mathcal{W}) \;\simeq\; \Xweil \;\coloneqq\; \Fun\bigl((\square_{\Delta} \times \Weil^{\op})^{\op}, \Spc\bigr).
+            $$
+          +tex.
+            The type theory is #[em not] the $1$-categorical Mitchell–Bénabou language of $\E$; rather, $\mathrm{CCHM}$ presents the base $(\infty,1)$-topos of spaces $\Spc$, $\mathrm{HTS}$ supplies the strict two-level metalayer $V_n$, and $\mathrm{STT}$ serves as the internal $(\infty,1)$-categorical language in which $\Xinf$ and $\Cat_{\infty}$ self-internalise.
+
+      //- ====================================================================
+      //- SECTION 3: STRATIFIED SYNTAX & TWO-LEVEL SEPARATION
+      //- ====================================================================
+      section#syntax
+        h2 Stratified Signature &amp; Two-Level Separation
+
+        .paper-lead
+          +tex.
+            Anders compiles one concrete inductive syntax (<code>src/ocaml/serialization/spec.ml</code>) directly into the stratified presheaf CwF $\mathbf{Fib} \hookrightarrow \Ty_n$ over $\Eweil$. Fibrant universes $U_n$ classify uniform Kan fibrations; pretype universes $V_n$ classify arbitrary presheaves with strict equality $\mathrm{Id}$ and partial elements $\mathrm{Partial}$.
+
+        .table-wrap
+          table.meta-table
+            thead
+              tr
+                th Layer
+                th AST Constructors (spec.ml)
+                th Universe
+                th
+                  +itex.
+                    Semantic Interpretation in $\Eweil$
+            tbody
+              tr
+                td #[b Universes]
+                td
+                  +itex.
+                    <code>EKan n</code> ($U_n$), <code>EPre n</code> ($V_n$)
+                td
+                  +itex.
+                    $U_n : U_{n+1}$, $V_n : V_{n+1}$
+                td
+                  +itex.
+                    Hofmann–Streicher fibrant vs. arbitrary presheaf universes ($U_n \prec V_n$)
+              tr
+                td #[b MLTT-80]
+                td <code>EPi, ELam, EApp, ESig, EPair, EFst, ESnd, EEmpty, EUnit, EBool, EW, ESup, ENat, EZero, ESucc</code>
+                td
+                  +itex.
+                    $U_n$ / $V_n$
+                td
+                  +itex.
+                    Dependent products/sums, finite types, well-founded $W$-trees, strict $\mathbb{N}$
+              tr
+                td #[b HTS Strict]
+                td <code>EId, ERef, EJ</code>
+                td
+                  +itex.
+                    $V_n$ only
+                td
+                  +itex.
+                    Equaliser / diagonal presheaf (strict UIP, strictly separated from $\PathP$)
+              tr
+                td #[b CCHM Cubical]
+                td <code>EI, EDir, EAnd, EOr, ENeg, EPathP, EPLam, EAppFormula, EPartial, ESub, EInc, EOuc, ETransp, EHComp, EGlue, EGlueElem, EUnglue</code>
+                td
+                  +itex.
+                    $U_n$ (<code>Partial, Sub</code> in $V_n$)
+                td
+                  +itex.
+                    De Morgan interval $\I$, face lattice $\FF$, Kan operations, Glueing (univalence)
+              tr
+                td #[b Three-HIT Basis]
+                td <code>ECoequ, EIota2, EResp, EIndCoequ, EDisc, EBase, EHub, ESpoke, EIndDisc</code>
+                td
+                  +itex.
+                    $U_n$
+                td Fibrant homotopy coequalisers and hub-and-spoke discs (CHM + Cavallo–Harper)
+              tr
+                td #[b MTT Modal]
+                td <code>EFla, EFlaUnit, EFlaCounit, EIndFla, EOp, EOpIntro, EOpElim, EModalPi, EModalLam</code>
+                td
+                  +itex.
+                    $U_n$
+                td
+                  +itex.
+                    Site-induced $e_! \dashv \flatm \dashv \sharpm$, strict involution $\op^*$, MTT context locks $\lock_\mu$
+              tr
+                td #[b STT Directed]
+                td <code>ED1, EDDir, EDAnd, EDOr, EExt (HomP), EDLam, EDApp, EDGlue, EDGlueElem, EDUnglue</code>
+                td
+                  +itex.
+                    $U_n$
+                td
+                  +itex.
+                    Dedekind interval $\D$, directed hom-types, constructive directed univalence
+              tr
+                td #[b de Rham Inf.]
+                td <code>EIm, EInf, EJoin, EIndIm</code>
+                td
+                  +itex.
+                    $U_n$
+                td
+                  +itex.
+                    Infinitesimal shape modality $\Imo = r^*$ along $\Weil^{\op}$ ($A(I,J,W) \mapsto A(I,J,\mathbb{R})$)
+
+        .thm-card
+          .card-head
+            span.badge.badge-t T
+            span.card-num Theorem 2.25
+            | Two-Level Soundness and Strict/Fibrant Separation
+          +tex.
+            In the semantic CwF $(\Ty_n, \mathbf{Fib}_n)$ over $\E$ and $\Eweil$: (1) every fibrant type $A : U_n$ coerces strictly into $V_n$; (2) strict identity $\mathrm{Id}_A(x,y)$ lives exclusively in $V_n$ and satisfies judgmental uniqueness of identity proofs (UIP) and strict $J$-computation; (3) no elimination rule maps $\mathrm{Id}$ into fibrant path equality $\PathP$ or collapses $V_n$ into $U_n$, preserving univalence in $U_n$ without contradiction.
+
+      //- ====================================================================
+      //- SECTION 4: HUBER'S KAN EQUATIONS, HITS & STRICT COHERENCE
+      //- ====================================================================
+      section#kan
+        h2 Huber's Canonical Kan Equations &amp; Strict Coherence
+
+        .thm-card
+          .card-head
+            span.badge.badge-t T
+            span.card-num Lemma 2.27
+            +itex.
+              Huber's Canonical Transport Equations in $\E$ and $\Eweil$
+          +tex.
+            Uniform transport $\transp^i\, A\, \ph\, u_0 : A(1)$ (which reduces to $u_0$ whenever $\ph = 1$ and $A$ is constant along $i$) satisfies the following strict equations in $\E$ and $\Eweil$:
+          +tex(true).
+            $$
+            \begin{aligned}
+            \transp^i\,(\Pi (x:A),\, B)\,\ph\,f\,v &\;=\; \transp^i\,B(x/\transp^{1-i}\,A\,\ph\,v)\,\ph\,\bigl(f\,(\transp^{1-i}\,A\,\ph\,v)\bigr) \\
+            \transp^i\,(\Sigma (x:A),\, B)\,\ph\,(u_0, v_0) &\;=\; \bigl(\transp^i\,A\,\ph\,u_0,\; \transp^i\,B(x/\mathrm{tFill}^i\,A\,\ph\,u_0)\,\ph\,v_0\bigr) \\
+            \transp^i\,(\PathP^j\,A\,v\,w)\,\ph\,p &\;=\; \langle j\rangle\,\mathrm{comp}^i\,A\,\bigl[\ph \mapsto p\,j,\; (j=0)\mapsto v,\; (j=1)\mapsto w\bigr]\,(p\,j) \\
+            \transp^i\,(\mathbb{N})\,\ph\,0 = 0, &\qquad \transp^i\,(\mathbb{N})\,\ph\,(\mathrm{S}\,n) = \mathrm{S}\,(\transp^i\,\mathbb{N}\,\ph\,n) \\
+            \transp^i\,(W (x:A),\, B)\,\ph\,(\mathrm{sup}\,a\,f) &\;=\; \mathrm{sup}\,(\transp^i\,A\,\ph\,a)\,\bigl(\lambda b.\,\transp^i\,(W\,A\,B)\,\ph\,(f\,(\transp^{1-i}\,B(\mathrm{tFill})\,\ph\,b))\bigr) \\
+            \transp^i\,(\flatm A)\,\ph\,(\flatm\text{-}\mathrm{unit}\,u) &\;=\; \flatm\text{-}\mathrm{unit}\,(\transp^i\,A\,\ph\,u) \\
+            \transp^i\,(\op\text{-}\mathrm{mod}\,A)\,\ph\,(\op\text{-}\mathrm{in}\,u) &\;=\; \op\text{-}\mathrm{in}\,(\transp^i\,A\,\ph\,u) \\
+            \transp^i\,(\Imo A)\,\ph\,(\Imo\text{-}\mathrm{unit}\,u) &\;=\; \Imo\text{-}\mathrm{unit}\,(\transp^i\,A\,\ph\,u) \\
+            \transp^i\,(\Pi (x :_\mu A),\, B)\,\ph\,f\,v &\;=\; \transp^i\,B(x/\transp^{1-i}\,A\,\ph\,v)\,\ph\,\bigl(f\,(\transp^{1-i}\,A\,\ph\,v)\bigr) \\
+            \transp^i\,(\Hom_P\,P\,v\,w)\,\ph\,f &\;=\; \langle t\rangle\,\mathrm{comp}^i\,(P \mathbin{@@} t)\,\bigl[\ph \mapsto f \mathbin{@@} t,\; (t=0_d)\mapsto v,\; (t=1_d)\mapsto w\bigr]\,(f \mathbin{@@} t)
+            \end{aligned}
+            $$
+          +tex.
+            And identically for $\Glue$, $\DGlue$, $\Coeq$, and $\Disc$ via Orton–Pitts uniform composition pullback.
+
+        .thm-card
+          .card-head
+            span.badge.badge-t T
+            span.card-num Lemma 2.28
+            +itex.
+              Huber's Canonical Homogeneous Composition Equations in $\E$ and $\Eweil$
+          +tex(true).
+            $$
+            \begin{aligned}
+            \hcomp^i\,U\,[\ph \mapsto E]\,A &\;=\; \Glue\,[\ph \mapsto (E(1),\, \Equiv^i\,E(1-i))]\,A \\
+            \hcomp^i\,(\Pi (x:A),\, B)\,[\ph \mapsto u]\,u_0\,v &\;=\; \hcomp^i\,B(x/v)\,[\ph \mapsto u\,v]\,(u_0\,v) \\
+            \hcomp^i\,(\Sigma (x:A),\, B)\,[\ph \mapsto u]\,u_0 &\;=\; \bigl(v(1),\; \mathrm{comp}^i\,B(x/v)\,[\ph \mapsto u.2]\,u_0.2\bigr),\;\; v = \mathrm{hFill}^i\,A\,[\ph \mapsto u.1]\,u_0.1 \\
+            \hcomp^i\,(\PathP^j\,A\,v\,w)\,[\ph \mapsto u]\,u_0 &\;=\; \langle j\rangle\,\hcomp^i\,A\,[\ph \mapsto u\,j,\; (j=0)\mapsto v,\; (j=1)\mapsto w]\,(u_0\,j) \\
+            \hcomp^i\,(\Coeq\,A\,B\,f\,g)\,[\ph \mapsto \iota_2 u]\,(\iota_2 u_0) &\;=\; \iota_2(\hcomp^i\,B\,[\ph \mapsto u]\,u_0) \\
+            \hcomp^i\,(\Disc\,S\,A)\,[\ph \mapsto \mathrm{hub}\,f]\,(\mathrm{hub}\,f_0) &\;=\; \mathrm{hub}\bigl(\hcomp^i\,(S \to \Disc\,S\,A)\,[\ph \mapsto f]\,f_0\bigr) \\
+            \hcomp^i\,(\Imo A)\,[\ph \mapsto \Imo\text{-}\mathrm{unit}\,u]\,(\Imo\text{-}\mathrm{unit}\,u_0) &\;=\; \Imo\text{-}\mathrm{unit}\,(\hcomp^i\,A\,[\ph \mapsto u]\,u_0) \\
+            \hcomp^i\,(\flatm A)\,[\ph \mapsto \flatm\text{-}\mathrm{unit}\,u]\,(\flatm\text{-}\mathrm{unit}\,u_0) &\;=\; \flatm\text{-}\mathrm{unit}\,(\hcomp^i\,A\,[\ph \mapsto u]\,u_0) \\
+            \hcomp^i\,(\op\text{-}\mathrm{mod}\,A)\,[\ph \mapsto \op\text{-}\mathrm{in}\,u]\,(\op\text{-}\mathrm{in}\,u_0) &\;=\; \op\text{-}\mathrm{in}\,(\hcomp^i\,A\,[\ph \mapsto u]\,u_0) \\
+            \hcomp^i\,(\Hom_P\,P\,v\,w)\,[\ph \mapsto u]\,u_0 &\;=\; \langle t\rangle\,\hcomp^i\,(P \mathbin{@@} t)\,[\ph \mapsto u \mathbin{@@} t,\; (t=0_d)\mapsto v,\; (t=1_d)\mapsto w]\,(u_0 \mathbin{@@} t)
+            \end{aligned}
+            $$
+
+        .grid-2
+          .thm-card(style='margin:0;')
+            .card-head
+              span.badge.badge-t T
+              span.card-num Theorem 2.34
+              +itex.
+                Fibrant HITs on $\E_{\mathcal{C}}$
+            +tex.
+              Both $\Coeq(A, B, f, g)$ and $\Disc(S, A)$ admit initial fibrant algebras with strict $\beta$-rules on constructors ($\iota_2, \mathrm{resp}, \mathrm{base}, \mathrm{hub}, \mathrm{spoke}$) and $\hcomp$-clauses, transferring Coquand–Huber–Mörtberg [CHM18] and Cavallo–Harper [CH19] to every product topos $\Set^{(\square_{\DM}\times\mathcal{C})^{\op}}$.
+          .thm-card(style='margin:0;')
+            .card-head
+              span.badge.badge-t T
+              span.card-num Lemma 2.38 &amp; Theorem 2.40
+              +itex.
+                Strict Cubical MTT Cosmos on $\E$
+            +tex.
+              The site automorphism $\sigma : \square_{\Delta} \xrightarrow{\sim} \square_{\Delta}$ ($0_d \leftrightarrow 1_d, \wedge_d \leftrightarrow \vee_d$) and terminal projection $e : \square_{\Delta} \to \mathbf{1}$ induce an adjoint triple $e_! \dashv \flatm \dashv \sharpm$ and strict involution $\op^*$ fixing $\I$ and $\FF$ strictly, obeying the mode equations $\op^2 = \id$, $\flatm^2 = \flatm$, $\flatm \circ \op = \op \circ \flatm = \flatm$ strictly.
+
+        .thm-card
+          .card-head
+            span.badge.badge-t T
+            span.card-num Theorem 2.51
+            | Canonical CCHM–STT Judgmental Rules &amp; Strict Coherence
+          .rule-grid
+            .rule-box
+              .rule-title Directed Extension (HomP)
+              +tex(true).
+                $$
+                \frac{\Gamma, t : \D \vdash P : U_n \quad \Gamma \vdash v : P[0_d/t] \quad \Gamma \vdash w : P[1_d/t]}{\Gamma \vdash \Hom_P\,P\,v\,w : U_n}
+                $$
+            .rule-box
+              .rule-title Directed Glue (DGlue)
+              +tex(true).
+                $$
+                \frac{\Gamma \vdash A : U_n \quad \Gamma, \ph \vdash T : U_n \quad \Gamma, \ph \vdash e : \Equiv(T, A)}{\Gamma \vdash \DGlue\,[\ph \mapsto (T, e)]\,A : U_n}
+                $$
+            .rule-box
+              .rule-title Modal Dependent Product (MTT)
+              +tex(true).
+                $$
+                \frac{\Gamma, \lock_\mu \vdash A : U_n \quad \Gamma, x :_\mu A \vdash B : U_n}{\Gamma \vdash \Pi(x :_\mu A), B : U_n}
+                $$
+            .rule-box
+              .rule-title Strict Coherence Identities
+              +tex(true).
+                $$
+                \llb{e[\sigma]} = \llb{e}[\llb{\sigma}], \qquad
+                \llb{\Gamma, \lock_\mu} = L_\mu(\llb{\Gamma}), \qquad
+                L_{\mu \circ \nu} = L_\nu \circ L_\mu
+                $$
+          +tex.
+            Every substitution, Huber Kan equation, modal lock identity, and directed/cubical $\beta\eta$-rule holds as a strict equality in $\mathbf{Fib}$ over $\E$ and $\Eweil$.
+
+      //- ====================================================================
+      //- SECTION 5: DIRECTED UNIVALENCE, INTERNAL CAT_∞ & INFINITESIMALS
+      //- ====================================================================
+      section#stt
+        h2 Directed Univalence, Internal Cat<sub>∞</sub> &amp; Infinitesimal Geometry
+
+        .grid-2
+          .thm-card(style='margin:0;')
+            .card-head
+              span.badge.badge-t T
+              span.card-num Lemmas 2.42–2.43 &amp; Prop. 2.44
+              +itex.
+                Directed Fibrancy &amp; Tininess of $\D$
+            ul
+              li
+                +itex.
+                  #[b Uniform Kan fibrancy of $\Hom_P$] (Lemma 2.42): directed hom-types are uniform Kan fibrations whenever $P$ is.
+              li
+                +itex.
+                  #[b Tininess of $\D$] (Lemma 2.43): exponentiation $(-)^{\D} : \E \to \E$ admits a right adjoint $\sqrt[\D]{(-)}$ because $\D$ is representable on $\square_{\Delta}$.
+              li
+                +itex.
+                  #[b Fibrancy of $\DGlue$] (Prop. 2.44): directed glueing along covariant/cartesian equivalences is uniformly Kan fibrant.
+          .thm-card(style='margin:0;')
+            .card-head
+              span.badge.badge-t T
+              span.card-num Theorem 2.45
+              | Directed Univalence &amp; Segal/Rezk Types
+            +tex.
+              In $\E$ and $\Eweil$, the universe $U_n$ of fibrant types is a Rezk type (complete Segal space) whose directed morphisms $\Hom_{U_n}(A, B)$ are canonically equivalent to covariant fibrations / functions $A \to B$ via $\DGlue$, satisfying internal directed univalence [GWB24].
+
+        .thm-card
+          .card-head
+            span.badge.badge-t T
+            span.card-num Theorem 2.47
+            | Internal Cat<sub>∞</sub>, Straightening–Unstraightening, and Eating HoTT/STT Itself [BGW26]
+          +tex.
+            Inside $\Xinf = \Fun(\square_{\Delta}^{\op}, \Spc)$, the universe of Rezk types $\Cat_{\infty} \coloneqq \Sigma(A : U_n),\, \Rezk(A)$ is itself a Rezk type (in $U_{n+1}$) classifying small $(\infty,1)$-categories. Directed univalence and the Yoneda embedding [BGW25, BGW26] yield internal straightening–unstraightening equivalences:
+          +tex(true).
+            $$
+            \CovFib(C) \;\simeq\; (C \to \Spc), \qquad
+            \CocartFib(C) \;\simeq\; (C \to \Cat_{\infty}),
+            $$
+          +tex.
+            enabling Anders to internalise $\Spc$, $\Cat_{\infty}$, and its own semantic universe inside itself.
+
+        .thm-card
+          .card-head
+            span.badge.badge-t T
+            span.card-num Theorem 2.49
+            +itex.
+              Cohesive–Infinitesimal Extension on $\Eweil$
+          +tex.
+            Along the third Cosmic Cube factor $\Weil^{\op}$ (formal duals of finite-dimensional real Weil algebras $W = \mathbb{R} \oplus \mathfrak{m}$), the canonical retraction $r : \Weil^{\op} \to \mathbf{1} \hookrightarrow \Weil^{\op}$ induces the de Rham infinitesimal-shape modality:
+          +tex(true).
+            $$
+            (\Imo A)(I, J, W) \;\coloneqq\; A(I, J, \mathbb{R}),
+            $$
+          +tex.
+            which fixes $\I, \FF, \D$ strictly, strictly preserves uniform Kan fibrations, $\transp$, $\hcomp$, $\Glue$, $\Coeq$, $\Disc$, and $U_n$, is right Quillen, and exhibits the first-order infinitesimal disk $D = \mathrm{Spec}(\mathbb{R}[\varepsilon]/(\varepsilon^2))$ as tiny with $\mathrm{inf}_A \circ \mathrm{join}_A = \id_{\Imo A}$ strictly.
+
+      //- ====================================================================
+      //- SECTION 6: CANONICITY & OPEN-TERM NORMALISATION
+      //- ====================================================================
+      section#canonicity
+        h2 Global Canonicity &amp; Open-Term Normalisation
+
+        .thm-card
+          .card-head
+            span.badge.badge-t T
+            span.card-num Theorem 2.62
+            | Main Presheaf Soundness Theorem
+          +tex.
+            Every derivable judgment of the hole-free, axiom-free stratified Anders signature is validly interpreted in $\E$ (and in $\Eweil$ with $\Imo$), with fibrant closure of all Kan constructors, strict mode equations, directed univalence, and strict judgmental soundness $\Gamma \vdash t = u : A \implies \llb{t} = \llb{u}$.
+
+        .thm-card
+          .card-head
+            span.badge.badge-t T
+            span.card-num Lemmas 2.63–2.67 &amp; Theorem 2.68
+            | Global Canonicity via Unified SGA 4 Artin Gluing
+          +tex.
+            Form the SGA 4 Artin-gluing topos $\mathcal{G} \coloneqq \E \downarrow \Gamma_{\square}$ (and $\mathcal{G}_{\mathrm{inf}} \coloneqq \Eweil \downarrow \Gamma_{\square,\mathrm{inf}}$) along the cubical–directed global-sections functor $\Gamma_{\square} : \mathcal{S}_{\mathrm{syn}} \to \E$. Lifting the MTT modalities $\widetilde{L}_\mu \dashv \widetilde{\mu}$ (Lemma 2.64), the Orton–Pitts structure with strict realignment (Lemma 2.65), the glued universes $\widetilde{U}_n, \widetilde{V}_n$ (Lemma 2.66), and glued inductive types $\widetilde{\mathbb{N}}, \widetilde{\mathbf{2}}$ (Lemma 2.67) yields a sound glued model whose syntactic projection $j^* : \mathcal{G} \to \mathcal{S}_{\mathrm{syn}}$ recovers syntax strictly.
+          +tex(true).
+            $$
+            \cdot \vdash t : \mathbb{N} \;\implies\; \exists!\, n \in \mathbb{N},\;\; \cdot \vdash t = \mathrm{S}^n(0) : \mathbb{N};
+            \qquad
+            \cdot \vdash b : \mathbf{2} \;\implies\; (\cdot \vdash b = 0_2 : \mathbf{2}) \;\lor\; (\cdot \vdash b = 1_2 : \mathbf{2}).
+            $$
+          details.proof-box
+            summary Proof outline (Sterling–Angiuli cubical gluing + Gratzer multimodal gluing)
+            .proof-body
+              +tex.
+                Because $\op^*_{\mathrm{syn}}$ reverses directed variables ($0_d \leftrightarrow 1_d, \wedge_d \leftrightarrow \vee_d$) while leaving spatial $\I$-variables fixed, $\Gamma_{\square} \circ \op^*_{\mathrm{syn}} \cong \op^*_{\mathrm{sem}} \circ \Gamma_{\square}$. Likewise $\flatm$-locking rejects free $\D$-variables, so $\Gamma_{\square} \circ \flatm_{\mathrm{syn}} \cong e^* \circ \Gamma_{\square}$. Every syntactic closed term of type $\mathbb{N}$ therefore interprets as a global section of $\widetilde{\mathbb{N}}$, whose semantic component is a numeral $n \in \mathbb{N}$ witnessed by a closed conversion $t = \mathrm{S}^n(0)$.
+
+        .thm-card
+          .card-head
+            span.badge.badge-t T
+            span.card-num Lemmas 2.69–2.75, Theorem 2.76 &amp; Corollary 2.77
+            | Open-Term βη-Normalisation &amp; Decidability of Conversion
+          +tex.
+            Replacing closed global sections by the Yoneda embedding into presheaves over the modal–cubical–directed renaming category $\mathcal{R}$ yields the SGA 4 $\nbe$ Artin-gluing topos $\mathcal{G}_{\nbe} \coloneqq \PSh(\mathcal{R}) \downarrow \mathbf{y}$ (Lemma 2.69), with lifted modalities (Lemma 2.70), stabilized neutral and normal forms $(\Ne, \Nf)$ (Lemma 2.71), mutual reflection $\uparrow_A : \Ne(A) \to \llb{A}$ and reification $\downarrow_A : \llb{A} \to \Nf(A)$ for every type former (Lemma 2.72), normalisable universes $\widetilde{U}_n, \widetilde{V}_n$ (Lemma 2.73), soundness &amp; completeness of $\nbe$ (Lemma 2.74), and decidable equality of normal forms (Lemma 2.75).
+          +tex(true).
+            $$
+            \Gamma \vdash t : A \;\implies\; \Gamma \vdash t = \nbe_{\Gamma}^{A}(t) : A,
+            \qquad
+            \Gamma \vdash t = u : A \;\iff\; \nbe_{\Gamma}^{A}(t) \equiv \nbe_{\Gamma}^{A}(u).
+            $$
+          ul
+            li #[b Corollary 2.77 (Decidability &amp; Totality)]: Judgmental conversion and type checking are decidable and strongly normalising for the entire hole-free, axiom-free, predicative stratified signature.
+            li
+              +itex.
+                <b>Corollary 2.79 (Logical Consistency)</b>: There is no closed term $\cdot \vdash t : \mathbf{0}$ (since $\llb{\mathbf{0}} = \emptyset$ in $\Eweil$).
+            li
+              +itex.
+                <b>Proposition 2.80 (Conservativity)</b>: The combined theory is conservative over pure $\mathrm{MLTT}$, pure $\mathrm{CCHM}$, and pure $\mathrm{MTT}$ on their respective fragments.
+
+      //- ====================================================================
+      //- SECTION 7: OBSTRUCTIONS TO COLLAPSE, KERNEL AUDIT & 10/10 CERT
+      //- ====================================================================
+      section#obstructions
+        h2 Obstructions to Collapse, Kernel Audit &amp; Certification
+
+        .paper-lead
+          +tex.
+            Aggressive reviewers often ask whether parts of the combined signature can be collapsed into a smaller $1$-categorical or single-interval system. Section 2.9 proves five sharp non-collapse propositions demonstrating that every layer of the Cosmic Cube is strictly necessary and mutually orthogonal.
+
+        .table-wrap
+          table.meta-table
+            thead
+              tr
+                th Prop.
+                th Attempted Collapse
+                th Exact Obstruction / Failure Mode
+            tbody
+              tr
+                td
+                  span.badge.badge-p P
+                  | #[b 2.57]
+                td
+                  +itex.
+                    <b>Extensional collapse</b> ($\PathP = \mathrm{Id}$)
+                td
+                  +itex.
+                    Forces UIP on $U_n$, directly contradicting univalence ($\Glue$ yields non-trivial $\mathrm{not} : \mathbf{2} \simeq \mathbf{2}$).
+              tr
+                td
+                  span.badge.badge-p P
+                  | #[b 2.58]
+                td
+                  +itex.
+                    <b>Strict $1$-categorical coequaliser</b>
+                td
+                  +itex.
+                    Computing $\Coeq$ as a $1$-topos colimit destroys higher path generators ($\pi_1(S^1)$ collapses to $0$).
+              tr
+                td
+                  span.badge.badge-p P
+                  | #[b 2.59]
+                td
+                  +itex.
+                    <b>Reversible directed interval</b> ($\D = \I$)
+                td
+                  +itex.
+                    Every directed morphism becomes invertible ($\Cat_{\infty}$ collapses to $\infty$-groupoids $\Spc$).
+              tr
+                td
+                  span.badge.badge-p P
+                  | #[b 2.60]
+                td #[b Naive internal modalities] (without locks)
+                td
+                  +itex.
+                    Breaks left exactness / substitution stability of $\flatm$ and $\op^*$ unless guarded by MTT context locks.
+              tr
+                td
+                  span.badge.badge-p P
+                  | #[b 2.61]
+                td #[b Reduced generic algebras] (dropping nilpotents)
+                td
+                  +itex.
+                    Collapses $\Weil^{\op}$ to $\mathbf{1}$, forcing $\Imo \simeq \id$ and eliminating all infinitesimal tangent spaces $D \to X$.
+
+        .rem-card
+          .card-head
+            span.badge.badge-c C
+            span.card-num Section 2.12.2
+            | OCaml Kernel Implementation Coherence Audit
+          p Direct audit of #[code spec.ml], #[code term.ml], #[code elab.ml], #[code check.ml], and #[code options.ml] verifies four soundness boundaries:
+          ol
+            li Exact AST arity correspondence between Table 2.1 and #[code spec.ml] (retired unsound flags #[code girard], #[code pre-eval], #[code impredicative] removed).
+            li
+              +itex.
+                Strict universe stratification $U_n \prec V_n$ enforced in <code>check.ml</code> with <code>ESub</code> / <code>EPartial</code> placed strictly in $V_n$.
+            li
+              +itex.
+                Two-sided modal cancellation ($\op(\op\,A) = A$) and closed-interval short-circuiting respect orthogonal site boundaries without collapsing layers.
+            li
+              +itex.
+                HIT stabilization boundary (Remark 2.78): neutral $\hcomp$ on $\Coeq$ and $\Disc$ stabilizes canonically on constructor heads.
+
+        .table-wrap
+          table.meta-table
+            thead
+              tr
+                th #
+                th Certification Obligation (Section 2.13)
+                th Theorem
+                th Status
+            tbody
+              tr
+                td 1
+                td
+                  +itex.
+                    Orton–Pitts axioms on $\square_{\DM} \times \square_{\Delta} \times \Weil^{\op}$
+                td Lemma 2.13
+                td: span.badge.badge-t T
+              tr
+                td 2
+                td
+                  +itex.
+                    Uniform Kan Quillen model structure &amp; univalent universes $U_n$
+                td Theorem 2.18
+                td: span.badge.badge-t T
+              tr
+                td 3
+                td
+                  +itex.
+                    Underlying Grothendieck $(\infty,1)$-topos $\Xinf$ / $\Xweil$
+                td Theorem 2.19
+                td: span.badge.badge-t T
+              tr
+                td 4
+                td
+                  +itex.
+                    Two-level strict/fibrant separation ($U_n \prec V_n$, $\mathrm{Id}$ vs $\PathP$)
+                td Theorem 2.25
+                td: span.badge.badge-t T
+              tr
+                td 5
+                td
+                  +itex.
+                    Huber canonical $\transp$ &amp; $\hcomp$ stability across all constructors
+                td Lemmas 2.27–2.28
+                td: span.badge.badge-t T
+              tr
+                td 6
+                td
+                  +itex.
+                    Fibrant HITs ($\Coeq$, $\Disc$) with strict $\beta$ &amp; $\hcomp$ clauses
+                td Theorem 2.34
+                td: span.badge.badge-t T
+              tr
+                td 7
+                td
+                  +itex.
+                    Strict cubical MTT cosmos ($e_! \dashv \flatm \dashv \sharpm$, $\op^*$, locks)
+                td Theorem 2.40
+                td: span.badge.badge-t T
+              tr
+                td 8
+                td
+                  +itex.
+                    Directed univalence ($\DGlue$), Segal/Rezk types &amp; internal $\Cat_{\infty}$
+                td Theorems 2.45, 2.47
+                td: span.badge.badge-t T
+              tr
+                td 9
+                td
+                  +itex.
+                    Cohesive–infinitesimal de Rham modality $\Imo = r^*$ over $\Weil^{\op}$
+                td Theorem 2.49
+                td: span.badge.badge-t T
+              tr
+                td 10
+                td
+                  +itex.
+                    Global canonicity, open-term $\beta\eta$-normalisation &amp; decidable conversion
+                td Theorems 2.68, 2.76, Cor. 2.77
+                td: span.badge.badge-t T
+
+      //- ====================================================================
+      //- SECTION 8: MULTI-TOPOS ADJOINT TOWER VS SINGLE-TOPOS
+      //- ====================================================================
+      section#tower
+        h2 Single-Topos Presentation vs. Multi-Topos Adjoint Tower
+
+        +tex.
+          A natural question from readers familiar with Shulman's cohesive HoTT [Shu18] is how Lawvere's multi-topos tower of geometric morphisms fits inside a single presheaf topos $\Eweil$ with one subobject classifier $\Omega_{\Eweil}$. Section 3.1 proves that the two presentations are strictly equivalent reformulations of one another.
+
+        .diagram-card
+          svg(viewBox='0 0 720 340' role='img' aria-label='2x2 Square of Multi-Topos Adjoint Tower')
+            defs
+              marker#arrRose(viewBox='0 0 10 10' refX='8' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse')
+                path(d='M 0 1 L 10 5 L 0 9 z' fill='#e0117f')
+              marker#arrPlum(viewBox='0 0 10 10' refX='8' refY='5' markerWidth='7' markerHeight='7' orient='auto-start-reverse')
+                path(d='M 0 1 L 10 5 L 0 9 z' fill='#7c3aed')
+            //- Top-Left: E_inf
+            rect(x='30' y='28' width='220' height='68' rx='14' fill='#fff0f8' stroke='#e0117f' stroke-width='2.2')
+            text(x='140' y='57' text-anchor='middle' font-family='Inter, sans-serif' font-weight='800' font-size='18' fill='#831843') E_inf ≃ X_inf
+            text(x='140' y='80' text-anchor='middle' font-family='ui-monospace, monospace' font-size='12' fill='#6b4f7e') Set^((□_DM × □_Δ × Weilᵒᵖ)ᵒᵖ)
+            //- Top-Right: E_disc
+            rect(x='470' y='28' width='220' height='68' rx='14' fill='#ffffff' stroke='#7c3aed' stroke-width='1.8')
+            text(x='580' y='57' text-anchor='middle' font-family='Inter, sans-serif' font-weight='700' font-size='18' fill='#5b21b6') E_disc
+            text(x='580' y='80' text-anchor='middle' font-family='ui-monospace, monospace' font-size='12' fill='#6b4f7e') Set^((□_DM × Weilᵒᵖ)ᵒᵖ)
+            //- Bottom-Left: E
+            rect(x='30' y='244' width='220' height='68' rx='14' fill='#ffffff' stroke='#7c3aed' stroke-width='1.8')
+            text(x='140' y='273' text-anchor='middle' font-family='Inter, sans-serif' font-weight='700' font-size='18' fill='#5b21b6') E ≃ X_Δ
+            text(x='140' y='296' text-anchor='middle' font-family='ui-monospace, monospace' font-size='12' fill='#6b4f7e') Set^((□_DM × □_Δ)ᵒᵖ)
+            //- Bottom-Right: cSet_DM
+            rect(x='470' y='244' width='220' height='68' rx='14' fill='#f8f5ff' stroke='#9333ea' stroke-width='1.8')
+            text(x='580' y='273' text-anchor='middle' font-family='Inter, sans-serif' font-weight='700' font-size='18' fill='#6b21a8') cSet_DM ≃ S
+            text(x='580' y='296' text-anchor='middle' font-family='ui-monospace, monospace' font-size='12' fill='#6b4f7e') Set^(□_DMᵒᵖ)
+            //- Top Horizontal Arrows (s* right, p* left)
+            line(x1='260' y1='52' x2='458' y2='52' stroke='#e0117f' stroke-width='2' marker-end='url(#arrRose)')
+            text(x='360' y='44' text-anchor='middle' font-family='Inter, sans-serif' font-weight='700' font-size='13' fill='#be185d') s* (points / Γ)
+            line(x1='460' y1='74' x2='262' y2='74' stroke='#7c3aed' stroke-width='2' marker-end='url(#arrPlum)')
+            text(x='360' y='92' text-anchor='middle' font-family='Inter, sans-serif' font-weight='700' font-size='13' fill='#6d28d9') p* (discrete / Δ)
+            //- Bottom Horizontal Arrows
+            line(x1='260' y1='268' x2='458' y2='268' stroke='#e0117f' stroke-width='2' marker-end='url(#arrRose)')
+            text(x='360' y='260' text-anchor='middle' font-family='Inter, sans-serif' font-weight='700' font-size='13' fill='#be185d') s_red*
+            line(x1='460' y1='290' x2='262' y2='290' stroke='#7c3aed' stroke-width='2' marker-end='url(#arrPlum)')
+            text(x='360' y='308' text-anchor='middle' font-family='Inter, sans-serif' font-weight='700' font-size='13' fill='#6d28d9') p_red*
+            //- Left Vertical Arrows (t* down, q* up)
+            line(x1='126' y1='106' x2='126' y2='234' stroke='#e0117f' stroke-width='2' marker-end='url(#arrRose)')
+            text(x='112' y='175' text-anchor='end' font-family='Inter, sans-serif' font-weight='700' font-size='13' fill='#be185d') t* (red)
+            line(x1='154' y1='236' x2='154' y2='108' stroke='#7c3aed' stroke-width='2' marker-end='url(#arrPlum)')
+            text(x='168' y='175' text-anchor='start' font-family='Inter, sans-serif' font-weight='700' font-size='13' fill='#6d28d9') q* (emb)
+            //- Right Vertical Arrows
+            line(x1='566' y1='106' x2='566' y2='234' stroke='#e0117f' stroke-width='2' marker-end='url(#arrRose)')
+            text(x='552' y='175' text-anchor='end' font-family='Inter, sans-serif' font-weight='700' font-size='13' fill='#be185d') t_disc*
+            line(x1='594' y1='236' x2='594' y2='108' stroke='#7c3aed' stroke-width='2' marker-end='url(#arrPlum)')
+            text(x='608' y='175' text-anchor='start' font-family='Inter, sans-serif' font-weight='700' font-size='13' fill='#6d28d9') q_disc*
+            //- Center label
+            text(x='360' y='168' text-anchor='middle' font-family='Inter, sans-serif' font-weight='700' font-size='13' fill='#831843') Strictly Commuting
+            text(x='360' y='186' text-anchor='middle' font-family='ui-monospace, monospace' font-size='12' fill='#6b4f7e') ♭ = p*∘s*  ·  ♯ = p_*∘s_*  ·  ℑ = q*∘t*
+          .diagram-caption
+            +itex.
+              Figure 3.1: The 2×2 cubical face of the Cosmic Cube as a strictly commuting square of geometric retractions ($p_! \dashv p^* \dashv p_*$, $q_! \dashv q^* \dashv q_*$).
+
+        .thm-card
+          .card-head
+            span.badge.badge-t T
+            span.card-num Proposition 3.2
+            | Equivalence of the Multi-Topos Tower and the Single-Topos Presentation
+          +tex(true).
+            $$
+            \flatm = e^* = p^* \circ s^*, \qquad
+            e_! = s_! \circ p_! \;\dashv\; \flatm \;\dashv\; \sharpm = p_* \circ s_*, \qquad
+            \Imo = r^* = q^* \circ t^* : \Eweil \longrightarrow \Eweil.
+            $$
+          +tex.
+            Because $(p,s)$ acts solely on $\square_{\Delta}$ and $(q,t)$ acts solely on $\Weil^{\op}$, the two geometric retractions commute strictly. Thus the single-topos endofunctor presentation on $\Eweil$ (with one subobject classifier $\Omega_{\Eweil}$) and the multi-topos tower of geometric morphisms are exact reformulations of one another.
+
+      //- ====================================================================
+      //- SECTION 9: PURELY UNIVALENT SELF-INTERNALISATION (UEMURA)
+      //- ====================================================================
+      section#uemura
+        h2 Purely Univalent Self-Internalisation via ∞-Type Theories
+
+        .thm-card
+          .card-head
+            span.badge.badge-t T
+            span.card-num Section 3.2
+            | Bypassing Quillen Model Categories Inside Univalent Mathematics
+          +tex.
+            As observed by Ulrik Buchholtz, a complementary foundational challenge arises when one seeks to make Anders eat itself #[em purely inside univalent mathematics]: in univalent foundations, one has neither Quillen model categories presenting all $(\infty,1)$-topoi nor quasicategories representing all $(\infty,1)$-categories. Hence a purely univalent metatheory cannot rely on external strictification theorems; it must work directly with synthetic $(\infty,1)$-categories and synthetic $(\infty,1)$-topoi.
+          ol
+            li
+              +itex.
+                #[b Stepping stone ($\infty$-type theories [Uem19, NU25])]: An $\infty$-type theory is a representable map $\infty$-category $(\mathbb{T}, R_{\mathbb{T}})$ — a lex $(\infty,1)$-category with a pullback-stable class of representable maps closed under identities and composition. A model of $\mathbb{T}$ in #[em any] synthetic $(\infty,1)$-topos $\mathcal{E}$ is simply a lex functor $M : \mathbb{T} \to \mathcal{E}$ sending representable maps to small fibrations, requiring zero Quillen model structures.
+            li
+              +itex.
+                #[b Coherence in place of strictification [Uem22]]: Rather than strictifying a target $(\infty,1)$-topos, Uemura proves coherence on the syntactic side. If the initial $\infty$-model $\mathcal{I}_{\mathbb{T}}$ admits a normalisation structure (via synthetic $(\infty,1)$-Artin gluing) whose normal forms form a $0$-truncated $(\infty,1)$-category, then $\mathcal{I}_{\mathbb{T}}$ is itself $0$-truncated — because a retract of a $0$-type is a $0$-type. Hence the $1$-categorical syntax coincides up to equivalence with $\mathcal{I}_{\mathbb{T}}$ and interprets canonically into every synthetic $(\infty,1)$-topos.
+
+        .rem-card
+          .card-head
+            span.badge.badge-c C
+            span.card-num Remark 3.3
+            | Machine-Checked Zero-Axiom Formalisation in the Anders Standard Library
+          p Both steps are formalised constructively with #[b zero axioms] and #[b zero Quillen model structures] inside #[code library/book.anders]:
+          ul
+            li
+              a(href='https://anders.groupoid.space/mathematics/topoi/inftt/index.html' style='color:#9d174d;font-weight:700;') library/mathematics/topoi/inftt.anders
+              |  — #[code InftyLexCat], #[code RepMapInftyCat], #[code NaturalInftyModel], #[code InftyTTModalSTT], #[code InftyToposModel], #[code IsInitialInftyModel], #[code TheoryModelCorr].
+            li
+              a(href='https://anders.groupoid.space/mathematics/topoi/coherence/index.html' style='color:#9d174d;font-weight:700;') library/mathematics/topoi/coherence.anders
+              |  — #[code InftyArtinGluing], #[code retractOfSetIsSet], #[code IsZeroTruncatedInftyCat], #[code InftyNormStructure], #[code uemuraCoherence], #[code andersEatsItselfUnivalently].
+
+      //- ====================================================================
+      //- SECTION 10: COMPLETE TYPES 2027 BIBLIOGRAPHY
+      //- ====================================================================
+      section#bibliography
+        h2 Complete References (TYPES 2027)
+
+        ul.bib-grid
+          li
+            span.bib-key [CubicalMTT]
+            | F. L. Aagaard, M. B. Kristensen, D. Gratzer, L. Birkedal. #[em Unifying cubical and multimodal type theory.] LMCS 20(4):25, 2024. 
+            a(href='https://doi.org/10.46298/lmcs-20(4:25)2024') DOI
+          li
+            span.bib-key [AK16]
+            | T. Altenkirch, A. Kaposi. #[em Type theory in type theory using quotient inductive types.] POPL 2016, pp. 18–29. 
+            a(href='https://doi.org/10.1145/2837614.2837638') DOI
+          li
+            span.bib-key [ACKS23]
+            | D. Annenkov, P. Capriotti, N. Kraus, C. Sattler. #[em Two-level type theory and applications.] MSCS 33(8):688–743, 2023. 
+            a(href='https://doi.org/10.1017/S0960129523000130') DOI
+          li
+            span.bib-key [SGA4]
+            | M. Artin, A. Grothendieck, J.-L. Verdier. #[em Théorie des topos et cohomologie étale des schémas (SGA 4)], Tome 1, Exposé IV. LNM 269, Springer, 1972.
+          li
+            span.bib-key [Awodey12]
+            | S. Awodey. #[em Type theory and homotopy.] Epistemology versus Ontology, Springer, 2012, pp. 183–201.
+          li
+            span.bib-key [Aw18]
+            | S. Awodey. #[em A cubical model of homotopy type theory.] Ann. Pure Appl. Logic 169(12):1270–1294, 2018. 
+            a(href='https://arxiv.org/abs/1607.06413') arXiv:1607.06413
+          li
+            span.bib-key [Baez02]
+            | J. C. Baez. #[em What n-categories should be like.] 2002.
+          li
+            span.bib-key [Bezem14]
+            | M. Bezem, T. Coquand, S. Huber. #[em A model of type theory in cubical sets.] TYPES 2013, LIPIcs 26, pp. 107–128, 2014. 
+            a(href='https://arxiv.org/abs/1406.1731') arXiv:1406.1731
+          li
+            span.bib-key [BGW25]
+            | U. Buchholtz, D. Gratzer, J. Weinberger. #[em The Yoneda embedding in simplicial type theory.] LICS 2025. 
+            a(href='https://arxiv.org/abs/2501.13229') arXiv:2501.13229
+          li
+            span.bib-key [BGW26]
+            | D. Gratzer, J. Weinberger, U. Buchholtz. #[em The ∞-category of ∞-categories in simplicial type theory.] LICS 2026. 
+            a(href='https://arxiv.org/abs/2602.02218') arXiv:2602.02218
+          li
+            span.bib-key [CH19]
+            | E. Cavallo, R. Harper. #[em Higher inductive types in cubical computational type theory.] POPL 2019. 
+            a(href='https://doi.org/10.1145/3290314') DOI
+          li
+            span.bib-key [Cha09]
+            | J. Chapman. #[em Type theory should eat itself.] ENTCS 228:21–36, 2009. 
+            a(href='https://doi.org/10.1016/j.entcs.2008.12.114') DOI
+          li
+            span.bib-key [CCH23]
+            | F. Cherubini, T. Coquand, M. Hutzler. #[em A foundation for synthetic algebraic geometry.] MSCS 34(9):1008–1053, 2024. 
+            a(href='https://arxiv.org/abs/2307.00073') arXiv:2307.00073
+          li
+            span.bib-key [CCHM]
+            | C. Cohen, T. Coquand, S. Huber, A. Mörtberg. #[em Cubical type theory: a constructive interpretation of the univalence axiom.] TYPES 2015, LIPIcs 69, 2018.
+          li
+            span.bib-key [Coquand18]
+            | T. Coquand. #[em A survey of constructive models of univalence.] Lecture Notes, 2018.
+          li
+            span.bib-key [CHM18]
+            | T. Coquand, S. Huber, A. Mörtberg. #[em On higher inductive types in cubical type theory.] LICS 2018, pp. 255–264.
+          li
+            span.bib-key [GS17]
+            | N. Gambino, C. Sattler. #[em The Frobenius condition, right properness, and uniform fibrations.] JPAA 221(12):3027–3068, 2017. 
+            a(href='https://doi.org/10.1016/j.jpaa.2017.02.013') DOI
+          li
+            span.bib-key [GKNB20]
+            | D. Gratzer, G. A. Kavvos, A. Nuyts, L. Birkedal. #[em Multimodal dependent type theory.] LICS 2020.
+          li
+            span.bib-key [Gra22]
+            | D. Gratzer. #[em Normalization for multimodal type theory.] LICS 2022. 
+            a(href='https://doi.org/10.1145/3531130.3532398') DOI
+          li
+            span.bib-key [GWB24]
+            | D. Gratzer, J. Weinberger, U. Buchholtz. #[em Directed univalence in simplicial homotopy type theory.] 2024. 
+            a(href='https://arxiv.org/abs/2407.09146') arXiv:2407.09146
+          li
+            span.bib-key [Hofmann97]
+            | M. Hofmann. #[em Syntax and semantics of dependent types.] Semantics and Logics of Computation, CUP, 1997, pp. 79–130.
+          li
+            span.bib-key [Hub18]
+            | S. Huber. #[em Canonicity for cubical type theory.] J. Automat. Reason. 63:173–210, 2019. 
+            a(href='https://arxiv.org/abs/1607.04156') arXiv:1607.04156
+          li
+            span.bib-key [Kra21]
+            | N. Kraus. #[em Internal ∞-categorical models of dependent type theory: towards 2LTT eating HoTT.] LICS 2021. 
+            a(href='https://arxiv.org/abs/2105.00201') arXiv:2105.00201
+          li
+            span.bib-key [LOPS18]
+            | D. R. Licata, I. Orton, A. M. Pitts, B. Spitters. #[em Internal universes in models of homotopy type theory.] FSCD 2018, LIPIcs 108.
+          li
+            span.bib-key [LS20]
+            | P. LeFanu Lumsdaine, M. Shulman. #[em Semantics of higher inductive types.] Math. Proc. Camb. Phil. Soc. 169(1):159–208, 2020. 
+            a(href='https://arxiv.org/abs/1705.07088') arXiv:1705.07088
+          li
+            span.bib-key [NU25]
+            | H. K. Nguyen, T. Uemura. #[em ∞-type theories.] Higher Structures 9(1):179–226, 2025. 
+            a(href='https://arxiv.org/abs/2205.00798') arXiv:2205.00798
+          li
+            span.bib-key [OP18]
+            | I. Orton, A. M. Pitts. #[em Axioms for modelling cubical type theory in a topos.] LMCS 14(4:23):1–33, 2018.
+          li
+            span.bib-key [RS17]
+            | E. Riehl, M. Shulman. #[em A type theory for synthetic ∞-categories.] Higher Structures 1(1):147–224, 2017.
+          li
+            span.bib-key [Sat17]
+            | C. Sattler. #[em The equivalence extension property and model structures.] 2017. 
+            a(href='https://arxiv.org/abs/1704.06911') arXiv:1704.06911
+          li
+            span.bib-key [SS14]
+            | U. Schreiber, M. Shulman. #[em Quantum gauge field theory in cohesive homotopy type theory.] QPL 2012, EPTCS 158:109–126, 2014. 
+            a(href='https://arxiv.org/abs/1408.0054') arXiv:1408.0054
+          li
+            span.bib-key [Shulman15]
+            | M. Shulman. #[em Univalence for inverse diagrams and homotopy canonicity.] MSCS 25(5):1203–1277, 2015.
+          li
+            span.bib-key [Shu18]
+            | M. Shulman. #[em Brouwer's fixed-point theorem in real-cohesive homotopy type theory.] MSCS 28(6):856–941, 2018. 
+            a(href='https://arxiv.org/abs/1509.07584') arXiv:1509.07584
+          li
+            span.bib-key [Shu19]
+            | M. Shulman. #[em All (∞,1)-toposes have strict univalent universes.] 2019. 
+            a(href='https://arxiv.org/abs/1904.07004') arXiv:1904.07004
+          li
+            span.bib-key [CubeVol4]
+            | M. Sokhatskyi. #[em Cosmic Cube.] Groupoid Infinity Series, Vol. 4. 
+            a(href='https://groupoid.space/books/vol4/cube.pdf') PDF
+          li
+            span.bib-key [Sp16]
+            | B. Spitters. #[em Cubical sets and the topological topos.] 2016. 
+            a(href='https://arxiv.org/abs/1610.05270') arXiv:1610.05270
+          li
+            span.bib-key [SA21]
+            | J. Sterling, C. Angiuli. #[em Normalization for cubical type theory.] LICS 2021.
+          li
+            span.bib-key [Ste21]
+            | J. Sterling. #[em First Steps in Synthetic Tait Computability: The Objective Metatheory of Cubical Type Theory.] PhD thesis, CMU, 2021.
+          li
+            span.bib-key [Streicher91]
+            | T. Streicher. #[em Semantics of Type Theory: Correctness, Completeness and Independence Results.] Birkhäuser, 1991.
+          li
+            span.bib-key [Uem19]
+            | T. Uemura. #[em A general framework for the semantics of type theory.] MSCS 33(3):134–179, 2023. 
+            a(href='https://arxiv.org/abs/1904.04097') arXiv:1904.04097
+          li
+            span.bib-key [Uem22]
+            | T. Uemura. #[em Normalization and coherence for ∞-type theories.] 2022. 
+            a(href='https://arxiv.org/abs/2212.11764') arXiv:2212.11764
+          li
+            span.bib-key [Wel17]
+            | F. Wellen. #[em Formalizing Cartan Geometry in Modal Homotopy Type Theory.] PhD thesis, KIT, 2017. 
+            a(href='https://arxiv.org/abs/1806.05966') arXiv:1806.05966
+
+      section(style='text-align:center;margin-bottom:2rem;')
+        a(href='https://github.com/groupoid/anders')
+          img(style='width:120px;' src='https://n2o.dev/img/github.svg' alt='GitHub')
+        br
+        br
+        img(src='https://homotopy.dev/img/1F1F8-1F1EA.svg' height='44' alt='SE' style='margin:0 6px;')
+        img(src='https://homotopy.dev/img/1F1E9-1F1F0.svg' height='44' alt='DK' style='margin:0 6px;')
+        img(src='https://homotopy.dev/img/1F1FA-1F1E6.svg' height='44' alt='UA' style='margin:0 6px;')
+
+    footer
+      .footer-columns
+        div
+          h4 Anders Modal Simplicial HTS
+          p
+            | Normal Canonical Stratified Semantics of the Cosmic Cube — TYPES 2027 presentation by 
+            a(rel='me' href='https://mathstodon.xyz/@5ht') Namdak Tönpa (5HT)
+            | .
+        div
+          h4 Artifacts
+          p
+            a(href='https://anders.groupoid.space/doc/metatheory.pdf') metatheory.pdf
+            |  · 
+            a(href='https://anders.groupoid.space/doc/anders.pdf') anders.pdf
+            |  · 
+            a(href='https://anders.groupoid.space/library/') 550-Module Library
+            |  · 
+            a(href='https://github.com/groupoid/anders') groupoid/anders
+        div
+          h4 Install via OPAM
+          p
+            code opam install anders.5.12.2
+
+    script.
+      (function() {
+        const scene = document.getElementById('cubeScene');
+        const cube  = document.getElementById('cube3d');
+        if (!scene || !cube) return;
+
+        let isDragging = false;
+        let lastX = 0, lastY = 0;
+        let rotX = -20, rotY = 32;
+        let paused = false;
+        let lastTime = null;
+        const speed = 12;
+
+        const labels = cube.querySelectorAll('.vertex-label');
+
+        function setTransform() {
+          cube.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+          labels.forEach(el => {
+            el.style.transform = `translate(-50%, -50%) rotateY(${-rotY}deg) rotateX(${-rotX}deg)`;
+          });
+        }
+
+        function tick(ts) {
+          if (!paused && !isDragging) {
+            if (lastTime !== null) {
+              rotY += speed * (ts - lastTime) / 1000;
+            }
+            lastTime = ts;
+            setTransform();
+          }
+          requestAnimationFrame(tick);
+        }
+
+        scene.addEventListener('mouseenter', () => { paused = true; lastTime = null; });
+        scene.addEventListener('mouseleave', () => { paused = false; lastTime = null; });
+
+        scene.addEventListener('mousedown', (e) => {
+          isDragging = true;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          e.preventDefault();
+        });
+
+        window.addEventListener('mousemove', (e) => {
+          if (!isDragging) return;
+          const dx = e.clientX - lastX;
+          const dy = e.clientY - lastY;
+          rotY += dx * 0.5;
+          rotX -= dy * 0.5;
+          lastX = e.clientX;
+          lastY = e.clientY;
+          setTransform();
+        });
+
+        window.addEventListener('mouseup', () => { isDragging = false; });
+
+        scene.addEventListener('touchstart', (e) => {
+          isDragging = true;
+          lastX = e.touches[0].clientX;
+          lastY = e.touches[0].clientY;
+        }, { passive: true });
+
+        window.addEventListener('touchmove', (e) => {
+          if (!isDragging) return;
+          const dx = e.touches[0].clientX - lastX;
+          const dy = e.touches[0].clientY - lastY;
+          rotY += dx * 0.5;
+          rotX -= dy * 0.5;
+          lastX = e.touches[0].clientX;
+          lastY = e.touches[0].clientY;
+          setTransform();
+        }, { passive: true });
+
+        window.addEventListener('touchend', () => { isDragging = false; });
+
+        setTransform();
+        requestAnimationFrame(tick);
+      })();

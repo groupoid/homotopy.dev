@@ -1,0 +1,23 @@
+{
+  "name": "homotopy.dev",
+  "version": "5.12.2",
+  "description": "Anders Modal Simplicial HTS — TYPES 2027 Metatheory Presentation",
+  "main": "",
+  "scripts": {
+    "build": "pug -O ./framework.js index.pug",
+    "start": "npm run build",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/groupoid/homotopy.dev"
+  },
+  "author": "Namdak Tonpa",
+  "license": "ISC",
+  "dependencies": {
+    "mathjax-full": "^3.2.0",
+    "pug": "^3.0.2",
+    "pug-cli": "^1.0.0-alpha6"
+  },
+  "devDependencies": {}
+}
