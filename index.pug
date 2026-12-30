@@ -492,7 +492,7 @@ html(lang='en')
             span.badge.badge-t T
             span.card-num Theorem 2.51
             | Canonical CCHM–STT Judgmental Rules &amp; Strict Coherence
-          .rule-grid
+          .rule-grid(style='grid-template-columns: 1fr;')
             .rule-box
               .rule-title Directed Extension (HomP)
               +tex(true).
@@ -515,9 +515,11 @@ html(lang='en')
               .rule-title Strict Coherence Identities
               +tex(true).
                 $$
-                \llb{e[\sigma]} = \llb{e}[\llb{\sigma}], \qquad
-                \llb{\Gamma, \lock_\mu} = L_\mu(\llb{\Gamma}), \qquad
-                L_{\mu \circ \nu} = L_\nu \circ L_\mu
+                \begin{aligned}
+                \llb{e[\sigma]} &\;=\; \llb{e}[\llb{\sigma}] \\
+                \llb{\Gamma, \lock_\mu} &\;=\; L_\mu(\llb{\Gamma}) \\
+                L_{\mu \circ \nu} &\;=\; L_\nu \circ L_\mu
+                \end{aligned}
                 $$
           +tex.
             Every substitution, Huber Kan equation, modal lock identity, and directed/cubical $\beta\eta$-rule holds as a strict equality in $\mathbf{Fib}$ over $\E$ and $\Eweil$.
