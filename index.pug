@@ -712,7 +712,7 @@ html(lang='en')
             | OCaml Kernel Implementation Coherence Audit
           p Direct audit of #[code spec.ml], #[code term.ml], #[code elab.ml], #[code check.ml], and #[code options.ml] verifies four soundness boundaries:
           ol
-            li Exact AST arity correspondence between Table 2.1 and #[code spec.ml] (retired unsound flags #[code girard], #[code pre-eval], #[code impredicative] removed).
+            li Exact AST arity correspondence between Table 2.1 and #[code spec.ml].
             li
               +itex.
                 Strict universe stratification $U_n \prec V_n$ enforced in <code>check.ml</code> with <code>ESub</code> / <code>EPartial</code> placed strictly in $V_n$.
